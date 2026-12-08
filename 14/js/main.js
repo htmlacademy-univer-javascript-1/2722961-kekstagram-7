@@ -1,7 +1,8 @@
 import { getData } from './api.js';
 import { renderPictures } from './render.js';
 import { showErrorMessage } from './messages.js';
-import { initFilters } from './filters.js'; // Импортируем наш новый модуль
+import { initFilters } from './filters.js';
+import './form.js';
 
 getData()
   .then((photos) => {

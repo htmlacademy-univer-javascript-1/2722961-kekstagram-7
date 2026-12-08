@@ -1,4 +1,3 @@
-import Pristine from './pristine.js';
 import { sendData } from './api.js';
 import { showSuccessMessage, showErrorMessage } from './messages.js';
 import { resetScale, resetEffects } from './effects.js';
@@ -11,6 +10,7 @@ const submitButton = document.querySelector('#upload-submit');
 const hashtagsInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
 
+// @ts-ignore
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
@@ -109,8 +109,23 @@ function onFormSubmit(evt) {
   }
 }
 
-// --- Слушатели событий ---
-uploadFile.addEventListener('change', () => openForm());
+uploadFile.addEventListener('change', () => {
+  const file = uploadFile.files[0];
+  if (!file) {
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+  document.querySelector('.img-upload__preview img').src = url;
+  document.querySelectorAll('.effects__preview').forEach((preview) => {
+    preview.style.backgroundImage = `url(${url})`;
+  });
+
+  openForm();
+});
+
+resetEffects();
+
 uploadForm.addEventListener('submit', onFormSubmit);
 hashtagsInput.addEventListener('keydown', onInputKeydown);
 descriptionInput.addEventListener('keydown', onInputKeydown);
