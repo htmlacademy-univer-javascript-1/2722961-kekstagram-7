@@ -50,7 +50,7 @@ function onCloseButtonClick() {
 }
 
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape') {
+  if (evt.key === 'Escape' && !document.querySelector('.error')) {
     closeForm();
   }
 }

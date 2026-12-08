@@ -2,6 +2,7 @@ const showMessage = (templateId, blockClass) => {
   const template = document.querySelector(`#${templateId}`).content.querySelector(`.${blockClass}`);
   const messageElement = template.cloneNode(true);
   document.body.appendChild(messageElement);
+  messageElement.style.zIndex = '100';
 
   // Элемент, на который мы кликаем
   const closeButton = messageElement.querySelector(`.${blockClass}__button`);
