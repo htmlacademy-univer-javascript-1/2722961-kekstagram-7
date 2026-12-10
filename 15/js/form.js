@@ -101,11 +101,16 @@ function openForm() {
 // --- Обработка выбора файла ---
 function onUploadFileChange() {
   const file = uploadFile.files[0];
-  // Если файл выбран, загружаем его в превью
-  if (file) {
-    loadImage(file);
+  if (!file) {
+    return;
   }
-  // Открываем форму редактирования
+
+  if (!loadImage(file)) {
+    uploadFile.value = ''; // сбрасываем неподходящий файл
+    showErrorMessage();    // «Ошибка загрузки файла»
+    return;
+  }
+
   openForm();
 }
 
