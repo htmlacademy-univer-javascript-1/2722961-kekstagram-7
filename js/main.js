@@ -1,6 +1,6 @@
 import { getData } from './api.js';
 import { renderPictures } from './render.js';
-import { showErrorMessage } from './messages.js';
+import { showDataErrorMessage } from './messages.js';
 import { initFilters } from './filters.js';
 import './form.js';
 
@@ -13,5 +13,5 @@ getData()
     initFilters(photos, renderPictures);
   })
   .catch(() => {
-    showErrorMessage();
+    showDataErrorMessage();
   });

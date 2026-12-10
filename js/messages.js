@@ -43,5 +43,5 @@ const showMessage = (templateId, blockClass) => {
 
 const showSuccessMessage = () => showMessage('success', 'success');
 const showErrorMessage = () => showMessage('error', 'error');
-
-export { showSuccessMessage, showErrorMessage };
+const showDataErrorMessage = () => showMessage('data-error', 'error');
+export { showSuccessMessage, showErrorMessage, showDataErrorMessage };
