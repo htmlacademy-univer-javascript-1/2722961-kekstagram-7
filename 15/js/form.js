@@ -42,6 +42,11 @@ const checkUniqueness = (value) => {
 };
 
 // Регистрируем валидаторы, оборачивая наши проверки в хелпер
+pristine.addValidator(
+  descriptionInput,
+  (value) => value.length <= 140,
+  'Комментарий не может быть длиннее 140 символов.'
+);
 pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkFormat), 'Хэштег должен начинаться с #, содержать только буквы и цифры, быть до 20 символов.');
 pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkCount), 'Нельзя указать больше пяти хэштегов.');
 pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkUniqueness), 'Хэштеги не должны повторяться.');
@@ -74,9 +79,11 @@ function closeForm() {
   resetScale();
   resetEffects();
 
-  // Возвращаем картинку-заглушку (важно для нового задания)
+  // Возвращаем картинку-заглушку
   imagePreview.src = 'img/upload-default-image.jpg';
-
+  document.querySelectorAll('.effects__preview').forEach((preview) => {
+    preview.style.backgroundImage = '';
+  });
   // Снимаем обработчики
   closeButton.removeEventListener('click', onCloseButtonClick);
   document.removeEventListener('keydown', onDocumentKeydown);
@@ -131,3 +138,5 @@ uploadFile.addEventListener('change', onUploadFileChange);
 uploadForm.addEventListener('submit', onFormSubmit);
 hashtagsInput.addEventListener('keydown', onInputKeydown);
 descriptionInput.addEventListener('keydown', onInputKeydown);
+
+resetEffects();

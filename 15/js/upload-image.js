@@ -1,5 +1,5 @@
-// Находим картинку в форме, куда будем подставлять фото
 const imagePreview = document.querySelector('.img-upload__preview img');
+const effectsPreviews = document.querySelectorAll('.effects__preview');
 
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp']; // Разрешенные форматы
 
@@ -13,8 +13,10 @@ const loadImage = (file) => {
 
     // Когда файл будет прочитан, выполнится этот код
     reader.addEventListener('load', () => {
-      // Подставляем результат чтения (base64-строку с картинкой) в атрибут src
       imagePreview.src = reader.result;
+      effectsPreviews.forEach((preview) => {
+        preview.style.backgroundImage = `url(${reader.result})`;
+      });
     });
 
     // Запускаем чтение файла
