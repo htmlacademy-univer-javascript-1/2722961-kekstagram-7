@@ -1,147 +1,150 @@
 import { sendData } from './api.js';
 import { showSuccessMessage, showErrorMessage } from './messages.js';
 import { resetScale, resetEffects } from './effects.js';
-import { loadImage } from './upload-image.js'; // Импортируем функцию для загрузки фото
+import { loadImage, resetImage } from './upload-image.js';
+import { isEscapePressed } from './keyboard.js';
 
-// Находим элементы формы
-const uploadForm = document.querySelector('.img-upload__form');
-const uploadFile = document.querySelector('#upload-file');
-const uploadOverlay = document.querySelector('.img-upload__overlay');
-const closeButton = document.querySelector('#upload-cancel');
-const submitButton = document.querySelector('#upload-submit');
-const hashtagsInput = uploadForm.querySelector('.text__hashtags');
-const descriptionInput = uploadForm.querySelector('.text__description');
-const imagePreview = document.querySelector('.img-upload__preview img'); // Картинка-превью
+const MAX_HASHTAGS_COUNT = 5;
+const MAX_HASHTAG_LENGTH = 20;
+const MAX_DESCRIPTION_LENGTH = 140;
+const HASHTAG_REGEXP = new RegExp(`^#[a-zа-яё0-9]{1,${MAX_HASHTAG_LENGTH - 1}}$`, 'i');
 
-// Настройка Pristine
-const pristine = new Pristine(uploadForm, {
+const PRISTINE_CONFIG = {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextClass: 'img-upload__field-wrapper--error'
-});
+};
+
+const uploadFormElement = document.querySelector('.img-upload__form');
+const uploadFileElement = document.querySelector('#upload-file');
+const uploadOverlayElement = document.querySelector('.img-upload__overlay');
+const closeButtonElement = document.querySelector('#upload-cancel');
+const submitButtonElement = document.querySelector('#upload-submit');
+const hashtagsElement = uploadFormElement.querySelector('.text__hashtags');
+const descriptionElement = uploadFormElement.querySelector('.text__description');
+
+const pristine = new Pristine(uploadFormElement, PRISTINE_CONFIG);
+
+let abortController = null;
 
 // --- Валидация ---
-const getHashtagsArray = (value) => value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const getHashtags = (value) => value.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
-// Если поле пустое, считаем его валидным. Если нет - запускаем переданную функцию
-const validateIfNotEmpty = (value, validationFunction) => {
-  if (!value.trim()) {return true;}
-  return validationFunction(value);
-};
+const checkFormat = (value) => getHashtags(value).every((hashtag) => HASHTAG_REGEXP.test(hashtag));
 
-const checkFormat = (value) => {
-  const regex = /^#[a-zа-яё0-9]{1,19}$/i;
-  return getHashtagsArray(value).every((tag) => regex.test(tag));
-};
-
-const checkCount = (value) => getHashtagsArray(value).length <= 5;
+const checkCount = (value) => getHashtags(value).length <= MAX_HASHTAGS_COUNT;
 
 const checkUniqueness = (value) => {
-  const hashtags = getHashtagsArray(value);
+  const hashtags = getHashtags(value);
   return new Set(hashtags).size === hashtags.length;
 };
 
-// Регистрируем валидаторы, оборачивая наши проверки в хелпер
+// Хэш-теги необязательны: пустое поле всегда валидно
+const validateIfNotEmpty = (value, validate) => !value.trim() || validate(value);
+
 pristine.addValidator(
-  descriptionInput,
-  (value) => value.length <= 140,
-  'Комментарий не может быть длиннее 140 символов.'
+  descriptionElement,
+  (value) => value.length <= MAX_DESCRIPTION_LENGTH,
+  `Комментарий не может быть длиннее ${MAX_DESCRIPTION_LENGTH} символов.`
 );
-pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkFormat), 'Хэштег должен начинаться с #, содержать только буквы и цифры, быть до 20 символов.');
-pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkCount), 'Нельзя указать больше пяти хэштегов.');
-pristine.addValidator(hashtagsInput, (value) => validateIfNotEmpty(value, checkUniqueness), 'Хэштеги не должны повторяться.');
+pristine.addValidator(
+  hashtagsElement,
+  (value) => validateIfNotEmpty(value, checkFormat),
+  `Хэштег должен начинаться с #, содержать только буквы и цифры, быть до ${MAX_HASHTAG_LENGTH} символов.`
+);
+pristine.addValidator(
+  hashtagsElement,
+  (value) => validateIfNotEmpty(value, checkCount),
+  `Нельзя указать больше ${MAX_HASHTAGS_COUNT} хэштегов.`
+);
+pristine.addValidator(
+  hashtagsElement,
+  (value) => validateIfNotEmpty(value, checkUniqueness),
+  'Хэштеги не должны повторяться.'
+);
 
-// --- Логика открытия/закрытия ---
-function onCloseButtonClick() {
-  closeForm();
-}
-
-function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape' && !document.querySelector('.error')) {
-    closeForm();
-  }
-}
-
-// Запрет закрытия по Esc внутри полей ввода
-function onInputKeydown(evt) {
-  if (evt.key === 'Escape') {
-    evt.stopPropagation();
-  }
-}
-
-function closeForm() {
-  uploadOverlay.classList.add('hidden');
+// --- Открытие и закрытие формы ---
+const closeForm = () => {
+  uploadOverlayElement.classList.add('hidden');
   document.body.classList.remove('modal-open');
+  abortController.abort(); // снимает обработчики кнопки и документа
 
-  // Сброс формы и валидации
-  uploadForm.reset();
+  uploadFormElement.reset();
   pristine.reset();
   resetScale();
   resetEffects();
+  resetImage();
+};
 
-  // Возвращаем картинку-заглушку
-  imagePreview.src = 'img/upload-default-image.jpg';
-  document.querySelectorAll('.effects__preview').forEach((preview) => {
-    preview.style.backgroundImage = '';
-  });
-  // Снимаем обработчики
-  closeButton.removeEventListener('click', onCloseButtonClick);
-  document.removeEventListener('keydown', onDocumentKeydown);
-}
+const onCloseButtonClick = () => {
+  closeForm();
+};
 
-function openForm() {
-  uploadOverlay.classList.remove('hidden');
+// Пока на экране сообщение об ошибке, Esc закрывает только его
+const onDocumentKeydown = (evt) => {
+  if (isEscapePressed(evt) && !document.querySelector('.error')) {
+    closeForm();
+  }
+};
+
+const openForm = () => {
+  uploadOverlayElement.classList.remove('hidden');
   document.body.classList.add('modal-open');
 
-  // Обработчики
-  closeButton.addEventListener('click', onCloseButtonClick);
-  document.addEventListener('keydown', onDocumentKeydown);
-}
+  abortController = new AbortController();
+  const { signal } = abortController;
+  closeButtonElement.addEventListener('click', onCloseButtonClick, { signal });
+  document.addEventListener('keydown', onDocumentKeydown, { signal });
+};
 
-// --- Обработка выбора файла ---
-function onUploadFileChange() {
-  const file = uploadFile.files[0];
+// Esc внутри полей ввода не закрывает форму
+const onInputKeydown = (evt) => {
+  if (isEscapePressed(evt)) {
+    evt.stopPropagation();
+  }
+};
+
+// --- Выбор файла и отправка ---
+const onUploadFileChange = () => {
+  const file = uploadFileElement.files[0];
   if (!file) {
     return;
   }
 
   if (!loadImage(file)) {
-    uploadFile.value = ''; // сбрасываем неподходящий файл
-    showErrorMessage();    // «Ошибка загрузки файла»
+    uploadFileElement.value = '';
+    showErrorMessage();
     return;
   }
 
   openForm();
-}
+};
 
-// --- Отправка формы ---
-function onFormSubmit(evt) {
+const onFormSubmit = (evt) => {
   evt.preventDefault();
 
-  const isValid = pristine.validate();
-
-  if (isValid) {
-    submitButton.disabled = true;
-    const formData = new FormData(uploadForm);
-
-    sendData(formData)
-      .then(() => {
-        closeForm();
-        showSuccessMessage();
-      })
-      .catch(() => {
-        showErrorMessage();
-      })
-      .finally(() => {
-        submitButton.disabled = false;
-      });
+  if (!pristine.validate()) {
+    return;
   }
-}
 
-// --- Слушатели событий ---
-uploadFile.addEventListener('change', onUploadFileChange);
-uploadForm.addEventListener('submit', onFormSubmit);
-hashtagsInput.addEventListener('keydown', onInputKeydown);
-descriptionInput.addEventListener('keydown', onInputKeydown);
+  submitButtonElement.disabled = true;
+
+  sendData(new FormData(uploadFormElement))
+    .then(() => {
+      closeForm();
+      showSuccessMessage();
+    })
+    .catch(() => {
+      showErrorMessage();
+    })
+    .finally(() => {
+      submitButtonElement.disabled = false;
+    });
+};
+
+uploadFileElement.addEventListener('change', onUploadFileChange);
+uploadFormElement.addEventListener('submit', onFormSubmit);
+hashtagsElement.addEventListener('keydown', onInputKeydown);
+descriptionElement.addEventListener('keydown', onInputKeydown);
 
 resetEffects();

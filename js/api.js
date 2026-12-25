@@ -14,7 +14,7 @@ const getData = () =>
 const sendData = (body) =>
   fetch(SERVER_URL, {
     method: 'POST',
-    body: body,
+    body,
   })
     .then((response) => {
       if (!response.ok) {

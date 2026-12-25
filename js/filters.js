@@ -1,75 +1,69 @@
-// 1. Функция debounce (берем из скриншота, адаптируем под наш стиль)
-const debounce = (callback, timeoutDelay = 500) => {
+const RANDOM_PHOTOS_COUNT = 10;
+const RENDER_DELAY = 500;
+const ACTIVE_BUTTON_CLASS = 'img-filters__button--active';
+
+const filtersElement = document.querySelector('.img-filters');
+const filtersFormElement = filtersElement.querySelector('.img-filters__form');
+const picturesElement = document.querySelector('.pictures');
+
+let currentPhotos = [];
+let activeButtonElement = filtersFormElement.querySelector(`.${ACTIVE_BUTTON_CLASS}`);
+
+const debounce = (callback, delay = RENDER_DELAY) => {
   let timeoutId;
-  return (...rest) => {
+  return (...args) => {
     clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => callback.apply(this, rest), timeoutDelay);
+    timeoutId = setTimeout(() => callback(...args), delay);
   };
 };
 
-// 2. Находим элементы фильтра
-const filtersBlock = document.querySelector('.img-filters');
-const filterRandom = document.querySelector('#filter-random');
-const filterDiscussed = document.querySelector('#filter-discussed');
-const filtersForm = document.querySelector('.img-filters__form');
-
-let currentPhotos = []; // Здесь будем хранить исходный массив с сервера
-
-// 3. Функции-фильтры
+// Перемешивание по алгоритму Фишера — Йетса, исходный массив не меняется
 const getRandomPhotos = (photos) => {
-  // Делаем копию массива, перемешиваем и берем 10
-  const shuffled = [...photos].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 10);
+  const shuffledPhotos = [...photos];
+  for (let i = shuffledPhotos.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledPhotos[i], shuffledPhotos[j]] = [shuffledPhotos[j], shuffledPhotos[i]];
+  }
+  return shuffledPhotos.slice(0, RANDOM_PHOTOS_COUNT);
 };
 
-const getDiscussedPhotos = (photos) => [...photos].sort((a, b) => b.comments.length - a.comments.length);
+const getDiscussedPhotos = (photos) => [...photos].sort((first, second) => second.comments.length - first.comments.length);
 
 const getDefaultPhotos = (photos) => photos;
 
-// 4. Функция активации кнопки
-const changeActiveButton = (activeButton) => {
-  const buttons = filtersForm.querySelectorAll('.img-filters__button');
-  buttons.forEach((btn) => btn.classList.remove('img-filters__button--active'));
-  activeButton.classList.add('img-filters__button--active');
+const filterIdToGetter = {
+  'filter-random': getRandomPhotos,
+  'filter-discussed': getDiscussedPhotos,
+  'filter-default': getDefaultPhotos
 };
 
-// 5. Основная функция применения фильтра
-const applyFilter = (filteredPhotos, renderFunction) => {
-  // Очищаем текущую галерею (находим контейнер и удаляем все ссылки .picture)
-  const picturesContainer = document.querySelector('.pictures');
-  const currentPictures = picturesContainer.querySelectorAll('.picture');
-  currentPictures.forEach((picture) => picture.remove());
-
-  // Отрисовываем новые
-  renderFunction(filteredPhotos);
+const changeActiveButton = (buttonElement) => {
+  activeButtonElement.classList.remove(ACTIVE_BUTTON_CLASS);
+  buttonElement.classList.add(ACTIVE_BUTTON_CLASS);
+  activeButtonElement = buttonElement;
 };
 
-// 6. Инициализация фильтров (вызывается из main.js после загрузки данных)
-const initFilters = (photos, renderFunction) => {
+const initFilters = (photos, renderPhotos) => {
   currentPhotos = photos;
+  filtersElement.classList.remove('img-filters--inactive');
 
-  // Показываем блок фильтров (убираем класс img-filters--inactive)
-  filtersBlock.classList.remove('img-filters--inactive');
-
-  // Оборачиваем обработчик клика в debounce
-  const onFilterClick = debounce((evt) => {
-    const target = evt.target;
-    if (!target.classList.contains('img-filters__button')) {return; }
-
-    changeActiveButton(target);
-
-    // Выбираем, какой фильтр применить
-    if (target === filterRandom) {
-      applyFilter(getRandomPhotos(currentPhotos), renderFunction);
-    } else if (target === filterDiscussed) {
-      applyFilter(getDiscussedPhotos(currentPhotos), renderFunction);
-    } else {
-      applyFilter(getDefaultPhotos(currentPhotos), renderFunction);
-    }
+  // Подсветка кнопки меняется сразу, а перерисовка откладывается
+  const renderFilteredPhotos = debounce((filterId) => {
+    picturesElement.querySelectorAll('.picture').forEach((pictureElement) => pictureElement.remove());
+    renderPhotos(filterIdToGetter[filterId](currentPhotos));
   });
 
-  // Вешаем обработчик на весь блок фильтров (делегирование)
-  filtersForm.addEventListener('click', onFilterClick);
+  const onFiltersFormClick = (evt) => {
+    const buttonElement = evt.target.closest('.img-filters__button');
+    if (!buttonElement) {
+      return;
+    }
+
+    changeActiveButton(buttonElement);
+    renderFilteredPhotos(buttonElement.id);
+  };
+
+  filtersFormElement.addEventListener('click', onFiltersFormClick);
 };
 
 export { initFilters };

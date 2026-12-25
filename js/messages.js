@@ -1,47 +1,49 @@
-const showMessage = (templateId, blockClass) => {
-  const template = document.querySelector(`#${templateId}`).content.querySelector(`.${blockClass}`);
-  const messageElement = template.cloneNode(true);
-  document.body.appendChild(messageElement);
-  messageElement.style.zIndex = '100';
+import { isEscapePressed } from './keyboard.js';
 
-  // Элемент, на который мы кликаем
-  const closeButton = messageElement.querySelector(`.${blockClass}__button`);
+const MESSAGE_Z_INDEX = '100';
 
-  // Обработчик для кнопки закрытия
-  function onCloseButtonClick() {
-    closeMessage();
-  }
+const successTemplateElement = document.querySelector('#success').content.querySelector('.success');
+const errorTemplateElement = document.querySelector('#error').content.querySelector('.error');
+const dataErrorTemplateElement = document.querySelector('#data-error').content.querySelector('.error');
 
-  // Обработчик для нажатия клавиши Esc.
-  function onDocumentKeydown(evt) {
-    if (evt.key === 'Escape') {
+const showMessage = (templateElement, blockClass) => {
+  const messageElement = templateElement.cloneNode(true);
+  const closeButtonElement = messageElement.querySelector(`.${blockClass}__button`);
+  const abortController = new AbortController();
+
+  messageElement.style.zIndex = MESSAGE_Z_INDEX;
+
+  const closeMessage = () => {
+    messageElement.remove();
+    abortController.abort(); // снимает обработчик с document
+  };
+
+  const onDocumentKeydown = (evt) => {
+    if (isEscapePressed(evt)) {
       closeMessage();
     }
-  }
+  };
 
-  // Обработчик для клика по фону
-  function onMessageElementClick(evt) {
-    // Если кликнули именно по фону, а не по самому окну внутри
+  // Клик по подложке закрывает сообщение, клик внутри блока — нет
+  const onMessageElementClick = (evt) => {
     if (evt.target === messageElement) {
       closeMessage();
     }
-  }
+  };
 
-  // Сама функция закрытия
-  function closeMessage() {
-    messageElement.remove();
+  const onCloseButtonClick = () => {
+    closeMessage();
+  };
 
-    closeButton.removeEventListener('click', onCloseButtonClick);
-    document.removeEventListener('keydown', onDocumentKeydown);
-    messageElement.removeEventListener('click', onMessageElementClick);
-  }
-
-  closeButton.addEventListener('click', onCloseButtonClick);
-  document.addEventListener('keydown', onDocumentKeydown);
+  closeButtonElement.addEventListener('click', onCloseButtonClick);
   messageElement.addEventListener('click', onMessageElementClick);
+  document.addEventListener('keydown', onDocumentKeydown, { signal: abortController.signal });
+
+  document.body.appendChild(messageElement);
 };
 
-const showSuccessMessage = () => showMessage('success', 'success');
-const showErrorMessage = () => showMessage('error', 'error');
-const showDataErrorMessage = () => showMessage('data-error', 'error');
+const showSuccessMessage = () => showMessage(successTemplateElement, 'success');
+const showErrorMessage = () => showMessage(errorTemplateElement, 'error');
+const showDataErrorMessage = () => showMessage(dataErrorTemplateElement, 'error');
+
 export { showSuccessMessage, showErrorMessage, showDataErrorMessage };

@@ -1,48 +1,35 @@
 import { openBigPicture } from './big-picture.js';
 
-const picturesContainer = document.querySelector('.pictures');
+const picturesElement = document.querySelector('.pictures');
+const pictureTemplateElement = document.querySelector('#picture').content.querySelector('.picture');
 
-// Находим шаблон одной миниатюры
-const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
-
-// Функция для создания одного DOM-элемента (миниатюры)
 const createPictureElement = (photo) => {
-  // Клонируем содержимое шаблона (true = глубокое клонирование)
-  const pictureElement = pictureTemplate.cloneNode(true);
+  const pictureElement = pictureTemplateElement.cloneNode(true);
+  const imageElement = pictureElement.querySelector('.picture__img');
 
-  // Находим элементы внутри шаблона
-  const image = pictureElement.querySelector('.picture__img');
-  const likes = pictureElement.querySelector('.picture__likes');
-  const comments = pictureElement.querySelector('.picture__comments');
+  imageElement.src = photo.url;
+  imageElement.alt = photo.description;
+  pictureElement.querySelector('.picture__likes').textContent = photo.likes;
+  pictureElement.querySelector('.picture__comments').textContent = photo.comments.length;
 
-  // Заполняем данные согласно заданию
-  image.src = photo.url;
-  image.alt = photo.description;
-  likes.textContent = photo.likes;
-  comments.textContent = photo.comments.length;
+  const onPictureClick = (evt) => {
+    evt.preventDefault();
+    openBigPicture(photo);
+  };
 
-  // ДОБАВЛЯЕМ ОБРАБОТЧИК КЛИКА (Пункт 2 задания)
-  pictureElement.addEventListener('click', (evt) => {
-    evt.preventDefault(); // Отменяем переход по ссылке, если она есть
-    openBigPicture(photo); // Передаем объект именно этой фотографии
-  });
+  pictureElement.addEventListener('click', onPictureClick);
 
   return pictureElement;
 };
 
-// Главная функция отрисовки галереи
 const renderPictures = (photos) => {
-  // Создаем фрагмент документа (для оптимизации вставки)
   const fragment = document.createDocumentFragment();
 
-  // Проходимся по каждому объекту и создаем для него DOM-элемент
   photos.forEach((photo) => {
-    const pictureElement = createPictureElement(photo);
-    fragment.appendChild(pictureElement);
+    fragment.appendChild(createPictureElement(photo));
   });
 
-  // Вставляем все готовые элементы в контейнер на странице
-  picturesContainer.appendChild(fragment);
+  picturesElement.appendChild(fragment);
 };
 
 export { renderPictures };

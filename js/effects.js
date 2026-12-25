@@ -1,48 +1,9 @@
-// 1. РЕДАКТИРОВАНИЕ МАСШТАБА
-const scaleInput = document.querySelector('.scale__control--value');
-const scaleSmaller = document.querySelector('.scale__control--smaller');
-const scaleBigger = document.querySelector('.scale__control--bigger');
-const imagePreview = document.querySelector('.img-upload__preview img');
-
 const SCALE_STEP = 25;
 const MIN_SCALE = 25;
 const MAX_SCALE = 100;
 const DEFAULT_SCALE = 100;
-
-let currentScale = DEFAULT_SCALE;
-
-// Функция применения масштаба
-const applyScale = (value) => {
-  scaleInput.value = `${value}%`;
-  imagePreview.style.transform = `scale(${value / 100})`;
-};
-
-// Уменьшение
-scaleSmaller.addEventListener('click', () => {
-  if (currentScale > MIN_SCALE) {
-    currentScale -= SCALE_STEP;
-    applyScale(currentScale);
-  }
-});
-
-// Увеличение
-scaleBigger.addEventListener('click', () => {
-  if (currentScale < MAX_SCALE) {
-    currentScale += SCALE_STEP;
-    applyScale(currentScale);
-  }
-});
-
-// Сброс масштаба
-const resetScale = () => {
-  currentScale = DEFAULT_SCALE;
-  applyScale(currentScale);
-};
-
-// 2. НАЛОЖЕНИЕ ЭФФЕКТОВ (noUiSlider)
-const effectLevel = document.querySelector('.img-upload__effect-level');
-const effectLevelValue = document.querySelector('.effect-level__value');
-const effectsList = document.querySelector('.effects__list');
+const SCALE_DIVIDER = 100;
+const DEFAULT_EFFECT = 'none';
 
 // Настройки эффектов (мин/макс, шаг, единицы измерения, CSS-свойство)
 const EFFECTS = {
@@ -54,11 +15,49 @@ const EFFECTS = {
   heat: { min: 1, max: 3, step: 0.1, unit: '', filter: 'brightness' }
 };
 
-// Инициализация слайдера
-noUiSlider.create(document.querySelector('.effect-level__slider'), {
-  range: { min: 0, max: 100 },
-  start: 100,
-  step: 1,
+const imagePreviewElement = document.querySelector('.img-upload__preview img');
+const scaleValueElement = document.querySelector('.scale__control--value');
+const scaleSmallerElement = document.querySelector('.scale__control--smaller');
+const scaleBiggerElement = document.querySelector('.scale__control--bigger');
+const effectLevelElement = document.querySelector('.img-upload__effect-level');
+const effectLevelValueElement = document.querySelector('.effect-level__value');
+const sliderElement = document.querySelector('.effect-level__slider');
+const effectsListElement = document.querySelector('.effects__list');
+const effectNoneElement = document.querySelector('#effect-none');
+
+let currentScale = DEFAULT_SCALE;
+let currentEffect = DEFAULT_EFFECT;
+
+// --- Масштаб ---
+const applyScale = (value) => {
+  scaleValueElement.value = `${value}%`;
+  imagePreviewElement.style.transform = `scale(${value / SCALE_DIVIDER})`;
+};
+
+const resetScale = () => {
+  currentScale = DEFAULT_SCALE;
+  applyScale(currentScale);
+};
+
+const onScaleSmallerClick = () => {
+  if (currentScale > MIN_SCALE) {
+    currentScale -= SCALE_STEP;
+    applyScale(currentScale);
+  }
+};
+
+const onScaleBiggerClick = () => {
+  if (currentScale < MAX_SCALE) {
+    currentScale += SCALE_STEP;
+    applyScale(currentScale);
+  }
+};
+
+// --- Эффекты ---
+noUiSlider.create(sliderElement, {
+  range: { min: EFFECTS[DEFAULT_EFFECT].min, max: EFFECTS[DEFAULT_EFFECT].max },
+  start: EFFECTS[DEFAULT_EFFECT].max,
+  step: EFFECTS[DEFAULT_EFFECT].step,
   connect: 'lower',
   format: {
     to: (value) => Number(value),
@@ -66,59 +65,56 @@ noUiSlider.create(document.querySelector('.effect-level__slider'), {
   }
 });
 
-const slider = document.querySelector('.effect-level__slider');
-let currentEffect = 'none';
-
-// Функция обновления фильтра на картинке
 const updateFilter = (value) => {
   const effect = EFFECTS[currentEffect];
-  effectLevelValue.value = value; // Записываем в скрытое поле формы
-
-  if (currentEffect === 'none') {
-    imagePreview.style.filter = 'none';
-  } else {
-    imagePreview.style.filter = `${effect.filter}(${value}${effect.unit})`;
-  }
+  effectLevelValueElement.value = value;
+  imagePreviewElement.style.filter = currentEffect === DEFAULT_EFFECT
+    ? 'none'
+    : `${effect.filter}(${value}${effect.unit})`;
 };
 
-// Обработчик движения ползунка
-slider.noUiSlider.on('update', (values, handle) => {
-  updateFilter(values[handle]);
-});
-
-// Обработчик переключения радиокнопок
-effectsList.addEventListener('change', (evt) => {
-  if (evt.target.name === 'effect') {
-    currentEffect = evt.target.value;
-    const effect = EFFECTS[currentEffect];
-
-    if (currentEffect === 'none') {
-      effectLevel.classList.add('hidden'); // Скрываем слайдер для "Оригинала"
-      imagePreview.style.filter = 'none';
-      effectLevelValue.value = ''; // Очищаем значение
-    } else {
-      effectLevel.classList.remove('hidden'); // Показываем слайдер
-
-      // Обновляем настройки слайдера под выбранный эффект
-      slider.noUiSlider.updateOptions({
-        range: { min: effect.min, max: effect.max },
-        start: effect.max, // Сброс на максимум при переключении
-        step: effect.step
-      });
-
-      // Принудительно применяем фильтр (так как слайдер встал на максимум)
-      updateFilter(effect.max);
-    }
-  }
-});
-
-// Сброс эффектов
 const resetEffects = () => {
-  document.querySelector('#effect-none').checked = true;
-  currentEffect = 'none';
-  effectLevel.classList.add('hidden');
-  imagePreview.style.filter = 'none';
-  effectLevelValue.value = '';
+  effectNoneElement.checked = true;
+  currentEffect = DEFAULT_EFFECT;
+  effectLevelElement.classList.add('hidden');
+  imagePreviewElement.style.filter = 'none';
+  effectLevelValueElement.value = '';
 };
+
+const showEffect = (effect) => {
+  effectLevelElement.classList.remove('hidden');
+
+  // Слайдер сбрасывается на максимум выбранного эффекта
+  sliderElement.noUiSlider.updateOptions({
+    range: { min: effect.min, max: effect.max },
+    start: effect.max,
+    step: effect.step
+  });
+  updateFilter(effect.max);
+};
+
+const onSliderUpdate = (values, handle) => {
+  updateFilter(values[handle]);
+};
+
+const onEffectsListChange = (evt) => {
+  if (evt.target.name !== 'effect') {
+    return;
+  }
+
+  currentEffect = evt.target.value;
+
+  if (currentEffect === DEFAULT_EFFECT) {
+    resetEffects();
+    return;
+  }
+
+  showEffect(EFFECTS[currentEffect]);
+};
+
+scaleSmallerElement.addEventListener('click', onScaleSmallerClick);
+scaleBiggerElement.addEventListener('click', onScaleBiggerClick);
+sliderElement.noUiSlider.on('update', onSliderUpdate);
+effectsListElement.addEventListener('change', onEffectsListChange);
 
 export { resetScale, resetEffects };
