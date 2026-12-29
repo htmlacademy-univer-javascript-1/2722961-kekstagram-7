@@ -1,8 +1,9 @@
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const DEFAULT_IMAGE_SRC = 'img/upload-default-image.jpg';
 
-const imagePreviewElement = document.querySelector('.img-upload__preview img');
-const effectPreviewElements = document.querySelectorAll('.effects__preview');
+const uploadFormElement = document.querySelector('.img-upload__form');
+const imagePreviewElement = uploadFormElement.querySelector('.img-upload__preview img');
+const effectPreviewElements = uploadFormElement.querySelectorAll('.effects__preview');
 
 let currentUrl = null;
 

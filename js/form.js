@@ -16,10 +16,10 @@ const PRISTINE_CONFIG = {
 };
 
 const uploadFormElement = document.querySelector('.img-upload__form');
-const uploadFileElement = document.querySelector('#upload-file');
-const uploadOverlayElement = document.querySelector('.img-upload__overlay');
-const closeButtonElement = document.querySelector('#upload-cancel');
-const submitButtonElement = document.querySelector('#upload-submit');
+const uploadFileElement = uploadFormElement.querySelector('#upload-file');
+const uploadOverlayElement = uploadFormElement.querySelector('.img-upload__overlay');
+const closeButtonElement = uploadFormElement.querySelector('#upload-cancel');
+const submitButtonElement = uploadFormElement.querySelector('#upload-submit');
 const hashtagsElement = uploadFormElement.querySelector('.text__hashtags');
 const descriptionElement = uploadFormElement.querySelector('.text__description');
 
@@ -98,10 +98,18 @@ const openForm = () => {
 };
 
 // Esc внутри полей ввода не закрывает форму
-const onInputKeydown = (evt) => {
+const stopEscapePropagation = (evt) => {
   if (isEscapePressed(evt)) {
     evt.stopPropagation();
   }
+};
+
+const onHashtagsKeydown = (evt) => {
+  stopEscapePropagation(evt);
+};
+
+const onDescriptionKeydown = (evt) => {
+  stopEscapePropagation(evt);
 };
 
 // --- Выбор файла и отправка ---
@@ -144,7 +152,7 @@ const onFormSubmit = (evt) => {
 
 uploadFileElement.addEventListener('change', onUploadFileChange);
 uploadFormElement.addEventListener('submit', onFormSubmit);
-hashtagsElement.addEventListener('keydown', onInputKeydown);
-descriptionElement.addEventListener('keydown', onInputKeydown);
+hashtagsElement.addEventListener('keydown', onHashtagsKeydown);
+descriptionElement.addEventListener('keydown', onDescriptionKeydown);
 
 resetEffects();
